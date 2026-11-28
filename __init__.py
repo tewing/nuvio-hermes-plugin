@@ -22,7 +22,7 @@ import os
 import secrets
 import time
 
-from .client import Nuvio, state_dir
+from .client import Nuvio, default_env, state_dir
 
 VERSION = "0.1.0"
 CONFIRM_TTL = 300
@@ -30,19 +30,20 @@ PROFILE_FIELDS = ("profile_index", "name", "avatar_color_hex", "uses_primary_add
                   "avatar_id", "avatar_url")
 LIBRARY_FIELDS = ("content_id", "content_type", "name", "release_info", "added_at")
 
-_client = None
+_clients = {}  # one per Hermes home: each profile has its own account, token file and backups
 _pending = {}  # confirm_token -> (fingerprint, expires_at)
 
 
 def client():
-    global _client
-    if _client is None:
-        _client = Nuvio()
-    return _client
+    env = default_env()
+    home = env.get("HERMES_HOME")
+    if home not in _clients:
+        _clients[home] = Nuvio(env)
+    return _clients[home]
 
 
 def writes_enabled(env=None):
-    return (env or os.environ).get("NUVIO_ALLOW_WRITES", "").lower() in ("1", "true", "yes")
+    return (env or default_env()).get("NUVIO_ALLOW_WRITES", "").lower() in ("1", "true", "yes")
 
 
 # --- helpers -----------------------------------------------------------------

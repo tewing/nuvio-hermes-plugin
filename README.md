@@ -53,7 +53,7 @@ Only registered when `NUVIO_ALLOW_WRITES=true`:
 
 Nuvio has no OAuth, so the plugin needs either the account password or a refresh token. Refresh tokens rotate on every use. The plugin saves the newest one in `NUVIO_STATE_DIR`, so keep that directory on persistent storage. If it is lost, the plugin falls back to `NUVIO_EMAIL` and `NUVIO_PASSWORD`.
 
-Supply credentials through your secret manager of choice as environment variables. Never commit them.
+Supply credentials through your secret manager of choice as environment variables. Never commit them. Under a multiplexed Hermes gateway the plugin reads them from the active profile's secrets (its `.env` or `secrets:` source), not the process env, so only the profiles you give them to can use the account.
 
 ## Install
 
