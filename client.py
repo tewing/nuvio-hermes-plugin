@@ -25,6 +25,28 @@ def _urllib_transport(method, url, headers, body):
         return e.code, e.read()
 
 
+class _ProfileEnv:
+    """Env lookups through Hermes's profile secret scope. A multiplexed gateway serves several
+    profiles from one process, so os.environ holds only the pod-wide env, never a profile's keys."""
+
+    def __init__(self, get_secret, get_hermes_home):
+        self._get, self._home = get_secret, get_hermes_home
+
+    def get(self, name, default=None):
+        if name == "HERMES_HOME":  # per-profile home (delegated routes override it)
+            return str(self._home())
+        return self._get(name, default)
+
+
+def default_env():
+    try:
+        from agent.secret_scope import get_secret
+        from hermes_constants import get_hermes_home
+    except ImportError:  # outside Hermes (tests, scripts)
+        return os.environ
+    return _ProfileEnv(get_secret, get_hermes_home)
+
+
 def state_dir(env):
     d = env.get("NUVIO_STATE_DIR")
     if not d:
@@ -35,7 +57,7 @@ def state_dir(env):
 
 class Nuvio:
     def __init__(self, env=None, transport=None):
-        self.env = os.environ if env is None else env
+        self.env = default_env() if env is None else env
         self.base = self.env.get("NUVIO_API_URL", DEFAULT_API_URL).rstrip("/")
         # Nuvio's public "publishable key", copied from https://nuvio.tv/docs/server-api.
         self.key = self.env.get("NUVIO_API_KEY")

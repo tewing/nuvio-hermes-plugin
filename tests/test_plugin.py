@@ -15,6 +15,8 @@ plugin = importlib.util.module_from_spec(spec)
 sys.modules["nuvio_plugin"] = plugin
 spec.loader.exec_module(plugin)
 Nuvio = sys.modules["nuvio_plugin.client"].Nuvio
+ProfileEnv = sys.modules["nuvio_plugin.client"]._ProfileEnv
+HOME = plugin.default_env().get("HERMES_HOME")
 
 
 class FakeNuvio:
@@ -92,7 +94,7 @@ class PluginTest(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.fake = FakeNuvio()
         env = {"NUVIO_API_KEY": "k", "NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw", "NUVIO_STATE_DIR": self.tmp}
-        plugin._client = Nuvio(env=env, transport=self.fake)
+        plugin._clients[HOME] = Nuvio(env=env, transport=self.fake)
         plugin._pending.clear()
 
     def test_read_only_by_default(self):
@@ -105,7 +107,7 @@ class PluginTest(unittest.TestCase):
         call(plugin.nuvio_list_profiles)
         saved = pathlib.Path(self.tmp, "refresh_token").read_text()
         # New client with no password must sign in from the saved rotated token.
-        plugin._client = Nuvio(env={"NUVIO_API_KEY": "k", "NUVIO_STATE_DIR": self.tmp}, transport=self.fake)
+        plugin._clients[HOME] = Nuvio(env={"NUVIO_API_KEY": "k", "NUVIO_STATE_DIR": self.tmp}, transport=self.fake)
         self.fake.expire_next = True
         r = call(plugin.nuvio_list_profiles)
         self.assertTrue(r["success"], r)
@@ -177,7 +179,7 @@ class PluginTest(unittest.TestCase):
         tok = pathlib.Path(self.tmp, "refresh_token")
         tok.write_text("stale")
         os.chmod(tok, 0)
-        plugin._client = Nuvio(env={"NUVIO_API_KEY": "k", "NUVIO_EMAIL": "e@x",
+        plugin._clients[HOME] = Nuvio(env={"NUVIO_API_KEY": "k", "NUVIO_EMAIL": "e@x",
                                     "NUVIO_PASSWORD": "pw", "NUVIO_STATE_DIR": self.tmp},
                                transport=self.fake)
         self.assertTrue(call(plugin.nuvio_list_profiles)["success"])
@@ -189,10 +191,19 @@ class PluginTest(unittest.TestCase):
         self.assertFalse(any(c[1].endswith("sync_push_profiles") for c in self.fake.calls))
 
     def test_missing_api_key_is_clear(self):
-        plugin._client = Nuvio(env={"NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw"},
+        plugin._clients[HOME] = Nuvio(env={"NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw"},
                                transport=self.fake)
         r = call(plugin.nuvio_list_profiles)
         self.assertIn("NUVIO_API_KEY", r["error"])
+
+    def test_profile_env_reads_scope_and_home(self):
+        scope = {"NUVIO_API_KEY": "media-key", "NUVIO_ALLOW_WRITES": "true"}
+        env = ProfileEnv(lambda n, d=None: scope.get(n, d), lambda: pathlib.Path("/data/profiles/media"))
+        c = Nuvio(env=env, transport=self.fake)
+        self.assertEqual(c.key, "media-key")
+        self.assertEqual(c.state, "/data/profiles/media/nuvio")
+        self.assertTrue(plugin.writes_enabled(env))
+        self.assertFalse(plugin.writes_enabled(ProfileEnv(lambda n, d=None: d, lambda: "/h")))
 
     def test_library_search(self):
         r = call(plugin.nuvio_get_library, query="fight")
