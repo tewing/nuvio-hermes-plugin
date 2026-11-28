@@ -10,8 +10,6 @@ import urllib.error
 import urllib.request
 
 DEFAULT_API_URL = "https://api.nuvio.tv"
-# Public publishable key printed in Nuvio's API docs; not a secret.
-DEFAULT_API_KEY = "sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN"
 
 
 class NuvioError(RuntimeError):
@@ -39,7 +37,8 @@ class Nuvio:
     def __init__(self, env=None, transport=None):
         self.env = os.environ if env is None else env
         self.base = self.env.get("NUVIO_API_URL", DEFAULT_API_URL).rstrip("/")
-        self.key = self.env.get("NUVIO_API_KEY", DEFAULT_API_KEY)
+        # Nuvio's public "publishable key", copied from https://nuvio.tv/docs/server-api.
+        self.key = self.env.get("NUVIO_API_KEY")
         self.client_id = self.env.get("NUVIO_CLIENT_ID", "nuvio-hermes-plugin")
         self.state = state_dir(self.env)
         self.transport = transport or _urllib_transport
@@ -66,6 +65,9 @@ class Nuvio:
     # --- http ---------------------------------------------------------------
 
     def _raw(self, method, path, body=None, auth=True):
+        if not self.key:
+            raise NuvioError("NUVIO_API_KEY is not set: copy the publishable key from "
+                             "https://nuvio.tv/docs/server-api")
         headers = {"apikey": self.key, "Content-Type": "application/json"}
         if auth:
             headers["Authorization"] = "Bearer " + self.access

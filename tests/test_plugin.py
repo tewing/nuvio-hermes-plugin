@@ -91,7 +91,7 @@ class PluginTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.fake = FakeNuvio()
-        env = {"NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw", "NUVIO_STATE_DIR": self.tmp}
+        env = {"NUVIO_API_KEY": "k", "NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw", "NUVIO_STATE_DIR": self.tmp}
         plugin._client = Nuvio(env=env, transport=self.fake)
         plugin._pending.clear()
 
@@ -105,7 +105,7 @@ class PluginTest(unittest.TestCase):
         call(plugin.nuvio_list_profiles)
         saved = pathlib.Path(self.tmp, "refresh_token").read_text()
         # New client with no password must sign in from the saved rotated token.
-        plugin._client = Nuvio(env={"NUVIO_STATE_DIR": self.tmp}, transport=self.fake)
+        plugin._client = Nuvio(env={"NUVIO_API_KEY": "k", "NUVIO_STATE_DIR": self.tmp}, transport=self.fake)
         self.fake.expire_next = True
         r = call(plugin.nuvio_list_profiles)
         self.assertTrue(r["success"], r)
@@ -170,6 +170,12 @@ class PluginTest(unittest.TestCase):
         t = call(plugin.nuvio_remove_addon, url="https://a/manifest.json")["confirm_token"]
         call(plugin.nuvio_remove_addon, url="https://a/manifest.json", confirm_token=t)
         self.assertEqual([a["url"] for a in self.fake.addons[1]], ["https://b/manifest.json"])
+
+    def test_missing_api_key_is_clear(self):
+        plugin._client = Nuvio(env={"NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw"},
+                               transport=self.fake)
+        r = call(plugin.nuvio_list_profiles)
+        self.assertIn("NUVIO_API_KEY", r["error"])
 
     def test_library_search(self):
         r = call(plugin.nuvio_get_library, query="fight")

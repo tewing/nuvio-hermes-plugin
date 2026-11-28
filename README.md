@@ -41,13 +41,15 @@ Only registered when `NUVIO_ALLOW_WRITES=true`:
 
 | Variable                        | Default                                   | Purpose                                                            |
 | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
+| `NUVIO_API_KEY`                 | none (required)                           | Nuvio's public publishable key, printed in the [Server API docs](https://nuvio.tv/docs/server-api) |
 | `NUVIO_EMAIL`, `NUVIO_PASSWORD` | none                                      | Account sign-in                                                    |
 | `NUVIO_REFRESH_TOKEN`           | none                                      | Alternative to email and password, used for the first sign-in only |
 | `NUVIO_ALLOW_WRITES`            | off                                       | Register the write tools                                           |
 | `NUVIO_STATE_DIR`               | `$HERMES_HOME/nuvio` or `~/.hermes/nuvio` | Rotated refresh token (mode 0600) and backups                      |
 | `NUVIO_API_URL`                 | `https://api.nuvio.tv`                    | Point at a self-hosted backend                                     |
-| `NUVIO_API_KEY`                 | Nuvio's public publishable key            | Override for a self-hosted backend                                 |
 | `NUVIO_CLIENT_ID`               | `nuvio-hermes-plugin`                     | Origin ID attached to library sync events                          |
+
+`NUVIO_API_KEY` is the same public key every Nuvio client uses. It identifies the app, not your account, and is not a secret. For a self-hosted backend, use that backend's key.
 
 Nuvio has no OAuth, so the plugin needs either the account password or a refresh token. Refresh tokens rotate on every use. The plugin saves the newest one in `NUVIO_STATE_DIR`, so keep that directory on persistent storage. If it is lost, the plugin falls back to `NUVIO_EMAIL` and `NUVIO_PASSWORD`.
 
@@ -55,20 +57,11 @@ Supply credentials through your secret manager of choice as environment variable
 
 ## Install
 
-Clone into your Hermes plugins directory and enable it:
-
 ```bash
-git clone https://github.com/tewing/nuvio-hermes-plugin ~/.hermes/plugins/nuvio
+hermes plugins install tewing/nuvio-hermes-plugin --enable
 ```
 
-```yaml
-# ~/.hermes/config.yaml
-plugins:
-  enabled:
-    - nuvio
-```
-
-Restart Hermes, then ask the agent to run `nuvio_status`.
+Set the environment variables above, restart Hermes, then ask the agent to run `nuvio_status`.
 
 ## Development
 
