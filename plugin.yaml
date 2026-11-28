@@ -1,0 +1,28 @@
+name: nuvio
+version: "0.1.0"
+description: |
+  Manage a Nuvio account (profiles, libraries, addons) through the official
+  Nuvio Server API or a self-hosted Nuvio backend. Read-only by default; set
+  NUVIO_ALLOW_WRITES=true to register write tools. Destructive tools need a
+  two-step confirmation, profile 1 can never be deleted, and every write saves
+  a JSON backup first.
+
+provides_tools:
+  # always registered
+  - nuvio_status
+  - nuvio_list_profiles
+  - nuvio_get_library
+  - nuvio_list_addons
+  - nuvio_get_watch_history
+  - nuvio_list_avatars
+  # only with NUVIO_ALLOW_WRITES=true
+  - nuvio_add_library_items
+  - nuvio_remove_library_items
+  - nuvio_create_profile
+  - nuvio_update_profile
+  - nuvio_delete_profile
+  - nuvio_add_addon
+  - nuvio_remove_addon
+
+# Credentials are checked when a tool runs, so the plugin loads without them.
+requires_env: []
