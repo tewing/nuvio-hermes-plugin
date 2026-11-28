@@ -53,14 +53,18 @@ class Nuvio:
         try:
             with open(self._token_file()) as f:
                 return f.read().strip() or None
-        except FileNotFoundError:
+        except OSError:  # missing or unreadable (e.g. owned by another user): sign in again
             return None
 
     def _save_refresh(self, token):
-        os.makedirs(self.state, mode=0o700, exist_ok=True)
-        fd = os.open(self._token_file(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(token)
+        # Best effort: a failed save only costs a password sign-in after restart.
+        try:
+            os.makedirs(self.state, mode=0o700, exist_ok=True)
+            fd = os.open(self._token_file(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(token)
+        except OSError:
+            pass
 
     # --- http ---------------------------------------------------------------
 

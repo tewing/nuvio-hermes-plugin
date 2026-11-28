@@ -210,7 +210,10 @@ def nuvio_create_profile(p):
     c = client()
     rows = _profile_rows(c.profiles())
     if not rows:
-        raise RuntimeError("refusing to push: could not read existing profiles")
+        # Accounts that never created a profile have no rows; the app's implicit
+        # profile 1 would be at risk in a full-replace push, so leave it to the app.
+        raise RuntimeError("this account has no profile records yet; create the first "
+                           "extra profile in the Nuvio app, then retry")
     used = {r["profile_index"] for r in rows}
     free = [i for i in range(1, 7) if i not in used]
     if not free:

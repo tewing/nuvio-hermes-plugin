@@ -171,6 +171,23 @@ class PluginTest(unittest.TestCase):
         call(plugin.nuvio_remove_addon, url="https://a/manifest.json", confirm_token=t)
         self.assertEqual([a["url"] for a in self.fake.addons[1]], ["https://b/manifest.json"])
 
+    def test_unreadable_token_file_falls_back_to_password(self):
+        import os
+        call(plugin.nuvio_list_profiles)
+        tok = pathlib.Path(self.tmp, "refresh_token")
+        tok.write_text("stale")
+        os.chmod(tok, 0)
+        plugin._client = Nuvio(env={"NUVIO_API_KEY": "k", "NUVIO_EMAIL": "e@x",
+                                    "NUVIO_PASSWORD": "pw", "NUVIO_STATE_DIR": self.tmp},
+                               transport=self.fake)
+        self.assertTrue(call(plugin.nuvio_list_profiles)["success"])
+
+    def test_create_profile_refused_without_profile_rows(self):
+        self.fake.profiles = []
+        r = call(plugin.nuvio_create_profile, name="Kids")
+        self.assertIn("no profile records", r["error"])
+        self.assertFalse(any(c[1].endswith("sync_push_profiles") for c in self.fake.calls))
+
     def test_missing_api_key_is_clear(self):
         plugin._client = Nuvio(env={"NUVIO_EMAIL": "e@x", "NUVIO_PASSWORD": "pw"},
                                transport=self.fake)
