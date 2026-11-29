@@ -119,7 +119,8 @@ def _tool(fn):
 def nuvio_status(p):
     c = client()
     user = c.user() or {}
-    return _ok(plugin_version=VERSION, api_url=c.base, account=user.get("email"),
+    # no account email: answers get relayed to voice and Slack
+    return _ok(plugin_version=VERSION, api_url=c.base, signed_in=bool(user),
                writes_enabled=writes_enabled(c.env), overview=c.rpc("get_sync_overview"))
 
 

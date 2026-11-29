@@ -10,7 +10,7 @@ Always available (read-only):
 
 | Tool                      | What it does                                                      |
 | ------------------------- | ----------------------------------------------------------------- |
-| `nuvio_status`            | Signed-in account, whether writes are enabled, per-profile counts |
+| `nuvio_status`            | Whether signed in, whether writes are enabled, per-profile counts |
 | `nuvio_list_profiles`     | Profiles 1-6 with name, avatar and addon sharing                  |
 | `nuvio_get_library`       | A profile's library, with optional title search and type filter   |
 | `nuvio_list_addons`       | A profile's addons in display order                               |
